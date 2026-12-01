@@ -759,7 +759,7 @@ export function Login() {
 }
 
 // ===== Módulo: Recuperar contraseña =====
-const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
+const EMAIL_RE = /^[^\s@]+@(?:[^\s@.]+\.)+[^\s@.]{2,}$/;
 const passwordSegura = (p) => p.length >= 8 && /\d/.test(p);
 
 export function Recuperar() {

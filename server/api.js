@@ -586,7 +586,8 @@ api.delete(
 // ===== Módulo: Citas =====
 const HORAS_MIN_CANCELACION = 12;
 
-const obtenerCita = async (id, db = { query }) => (await db.query(`${SQL_CITA} WHERE c.id = $1`, [id])).rows[0];
+const BD_GENERAL = { query };
+const obtenerCita = async (id, db = BD_GENERAL) => (await db.query(`${SQL_CITA} WHERE c.id = $1`, [id])).rows[0];
 
 async function validarCupo(client, eventoId, hora, ignorarCitaId = null) {
   const { rows } = await client.query(

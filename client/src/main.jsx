@@ -90,6 +90,7 @@ function UserMenu() {
   const [open, setOpen] = useState(false);
   const ref = useRef(null);
   const navigate = useNavigate();
+  const cerrarMenu = () => setOpen(false);
   useEffect(() => {
     const cerrar = (e) => !ref.current?.contains(e.target) && setOpen(false);
     document.addEventListener('mousedown', cerrar);
@@ -112,20 +113,21 @@ function UserMenu() {
         <ChevronDown size={14} />
       </button>
       {open && (
-        <div className="user-menu__panel" onClick={() => setOpen(false)}>
+        <div className="user-menu__panel">
           {esAdmin && (
-            <Link to="/admin">
+            <Link to="/admin" onClick={cerrarMenu}>
               <LayoutDashboard size={16} /> Panel admin
             </Link>
           )}
-          <Link to="/mis-citas">
+          <Link to="/mis-citas" onClick={cerrarMenu}>
             <CalendarHeart size={16} /> Mis citas
           </Link>
-          <Link to="/mis-donaciones">
+          <Link to="/mis-donaciones" onClick={cerrarMenu}>
             <HandHeart size={16} /> Mis donaciones
           </Link>
           <button
             onClick={() => {
+              cerrarMenu();
               logout();
               navigate('/');
             }}
