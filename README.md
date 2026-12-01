@@ -252,4 +252,4 @@ En producción Express sirve la página compilada (`client/dist`), así que todo
 - **Variables:** `DATABASE_URL`, `JWT_SECRET`, `CLIENT_URL` (la URL pública, se usa en los enlaces de los correos), `APP_TZ=America/Mexico_City`, `ADMIN_CORREO`, `ADMIN_PASSWORD`, las `SMTP_*` y `TRUST_PROXY=1` (Render, Hostinger y casi todos los hostings ponen un proxy delante; sin esto el límite por IP vería a todos con la misma IP).
 - Las tablas se crean solas al arrancar (`db:migrate`). Solo si quieren los datos demo corran `npm run db:init`, que **borra todo**.
 
-Sirve igual en Render + Neon o en Hostinger (plan Business/Cloud con Node.js) + Neon. Las imágenes que sube el admin se guardan en `server/uploads`; en hostings con disco temporal se pierden al redeplegar.
+Sirve igual en Render + Neon o en Hostinger (plan Business/Cloud con Node.js) + Neon. Las imágenes que sube el admin se guardan en la base de datos (tabla `imagenes`) y se sirven en `/uploads/<nombre>`, así que no se pierden al volver a desplegar. `npm run db:init` sí las borra junto con todo lo demás.

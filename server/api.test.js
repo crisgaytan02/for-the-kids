@@ -76,6 +76,7 @@ after(async () => {
   await query('DELETE FROM cola_correos WHERE para LIKE $1', ['qa.%']);
   await query('DELETE FROM log_correos WHERE destinatario LIKE $1', ['qa.%']);
   await query(`DELETE FROM eventos WHERE nombre LIKE 'QA %'`);
+  await query(`DELETE FROM imagenes WHERE subido_por IN (SELECT id FROM usuarios WHERE correo LIKE 'qa.%')`);
   await query('DELETE FROM usuarios WHERE correo LIKE $1', ['qa.%']);
   await query(`DELETE FROM notificaciones WHERE mensaje LIKE '%QA%'`);
   server.close();
@@ -415,6 +416,33 @@ test('Evento: la lista de asistentes se descarga en PDF y solo la baja el admin'
   assert.equal(Buffer.from(await ok.arrayBuffer()).subarray(0, 4).toString(), '%PDF');
   const donante = await fetch(ruta, { headers: { Authorization: `Bearer ${tokenMaria}` } });
   assert.equal(donante.status, 403);
+});
+
+test('Evento: la imagen subida se guarda en la BD y se sigue sirviendo sin el archivo en disco', async () => {
+  // PNG real de 1x1 píxel
+  const png = Buffer.from(
+    '89504e470d0a1a0a0000000d4948445200000001000000010806000000' +
+      '1f15c4890000000d4944415478da63f8ffff3f0005fe02fea7d6a4a00000000049454e44ae426082',
+    'hex'
+  );
+  const subir = (token, contenido, tipo = 'image/png') => {
+    const fd = new FormData();
+    fd.append('imagen', new Blob([contenido], { type: tipo }), 'qa.png');
+    return fetch(`${base}/eventos/imagen`, { method: 'POST', headers: { Authorization: `Bearer ${token}` }, body: fd });
+  };
+  assert.equal((await subir(tokenMaria, png)).status, 403);
+  assert.equal((await subir(tokenAdmin, Buffer.from('esto no es una imagen'))).status, 400, 'revisa el contenido, no solo el tipo');
+
+  const res = await subir(tokenAdmin, png);
+  assert.equal(res.status, 201);
+  const { url } = await res.json();
+  assert.match(url, /^\/uploads\/evento-\d+-[0-9a-f]{8}\.png$/);
+  const sitio = base.replace(/\/api$/, '');
+  const img = await fetch(`${sitio}${url}`);
+  assert.equal(img.status, 200);
+  assert.equal(img.headers.get('content-type'), 'image/png');
+  assert.deepEqual(Buffer.from(await img.arrayBuffer()), png);
+  assert.equal((await fetch(`${sitio}/uploads/no-existe.png`)).status, 404);
 });
 
 test('RF-08 un correo que falló se reintenta desde la cola', async () => {

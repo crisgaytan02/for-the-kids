@@ -144,3 +144,13 @@ CREATE TABLE IF NOT EXISTS cola_correos (
   proximo_intento TIMESTAMPTZ  NOT NULL DEFAULT NOW(),
   creado_en       TIMESTAMPTZ  NOT NULL DEFAULT NOW()
 );
+
+-- ===== Módulo: Imágenes subidas =====
+-- Se guardan en la BD porque el disco del hosting se borra en cada despliegue.
+CREATE TABLE IF NOT EXISTS imagenes (
+  nombre     VARCHAR(80)  PRIMARY KEY,
+  tipo       VARCHAR(30)  NOT NULL,
+  datos      BYTEA        NOT NULL,
+  subido_por INT REFERENCES usuarios(id) ON DELETE SET NULL,
+  creado_en  TIMESTAMPTZ  NOT NULL DEFAULT NOW()
+);
