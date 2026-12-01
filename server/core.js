@@ -124,7 +124,7 @@ export class HttpError extends Error {
 
 export const asyncHandler = (fn) => (req, res, next) => Promise.resolve(fn(req, res, next)).catch(next);
 
-export const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
+export const EMAIL_RE = /^[^\s@]+@(?:[^\s@.]+\.)+[^\s@.]{2,}$/;
 export const TIME_RE = /^([01]\d|2[0-3]):[0-5]\d(:[0-5]\d)?$/;
 export const DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
 export const LARGO_MIN = 20;
@@ -232,6 +232,11 @@ const DIAS = ['domingo', 'lunes', 'martes', 'miércoles', 'jueves', 'viernes', '
 
 export const correoConfigurado = () => Boolean(process.env.SMTP_HOST && process.env.SMTP_USER && process.env.SMTP_PASS);
 
+// Solo arma el correo en JSON y nunca abre una conexión; `secure` no cambia nada aquí,
+// pero deja claro que ningún transporte de la app manda correo sin cifrar.
+let transporteJson;
+const transporteSimulado = () => (transporteJson ??= nodemailer.createTransport({ jsonTransport: true, secure: true }));
+
 let transporter;
 function transporte() {
   if (transporter) return transporter;
@@ -244,7 +249,7 @@ function transporte() {
       auth: { user: process.env.SMTP_USER, pass: process.env.SMTP_PASS },
     });
   } else {
-    transporter = nodemailer.createTransport({ jsonTransport: true });
+    transporter = transporteSimulado();
   }
   return transporter;
 }
@@ -311,9 +316,9 @@ const texto = ({ titulo, intro, cita, cierre }) =>
   [
     titulo,
     '',
-    intro.replace(/<[^>]+>/g, ''),
+    intro.replace(/<[^<>]+>/g, ''),
     cita ? `\n${cita.evento_nombre}\nFecha: ${fechaLegible(cita.fecha)}\nHora: ${hora12(cita.hora)}\nLugar: ${cita.centro}, ${cita.direccion}\nFolio: ${cita.folio}\n` : '',
-    cierre ? cierre.replace(/<[^>]+>/g, '') : '',
+    cierre ? cierre.replace(/<[^<>]+>/g, '') : '',
     '',
     'For The Kids · Esperanza en cada mechón',
   ].join('\n');
@@ -339,7 +344,7 @@ export async function enviarCorreo({ para, asunto, contenido, tipo }, { encolar 
       text: texto(contenido),
       attachments: fs.existsSync(LOGO) ? [{ filename: 'logo.png', path: LOGO, cid: 'logo-ftk' }] : [],
     };
-    await (simulado ? nodemailer.createTransport({ jsonTransport: true }) : transporte()).sendMail(mensaje);
+    await (simulado ? transporteSimulado() : transporte()).sendMail(mensaje);
     if (process.env.NODE_ENV !== 'test') {
       console.log(`${simulado ? '[simulado] ' : ''}${tipo} → ${destino} | ${asuntoFinal}`);
       if (simulado && contenido.boton?.url) console.log(`   enlace: ${contenido.boton.url}`);

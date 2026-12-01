@@ -12,13 +12,14 @@ jobs:
       postgres:
         image: postgres:16
         env:
-          POSTGRES_PASSWORD: postgres
+          # Base desechable que solo vive durante el CI: acepta conexiones sin contraseña.
+          POSTGRES_HOST_AUTH_METHOD: trust
           POSTGRES_DB: forthekids
         ports: ['5432:5432']
         options: >-
           --health-cmd pg_isready --health-interval 5s --health-timeout 5s --health-retries 10
     env:
-      DATABASE_URL: postgres://postgres:postgres@localhost:5432/forthekids
+      DATABASE_URL: postgres://postgres@localhost:5432/forthekids
       JWT_SECRET: secreto-solo-para-ci
       REMINDERS_ENABLED: 'false'
       ADMIN_CORREO: admin.ci@ejemplo.test
@@ -29,8 +30,9 @@ jobs:
         with:
           node-version: 22
           cache: npm
-      - run: npm ci
+      # Sin scripts de instalación; la página se compila en su propio paso.
+      - run: npm ci --ignore-scripts
+      - run: npm run build
       - run: npm run db:init
       - run: npm run db:migrate
       - run: npm run test:cobertura
-      - run: npm run build

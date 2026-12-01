@@ -150,6 +150,6 @@ export async function iniciarServidor({ desarrollo = false } = {}) {
     console.error(`No se pudo preparar la aplicación: ${err.message}`);
     return;
   }
-  verificarCorreo();
+  void verificarCorreo();
   iniciarRecordatorios();
 }

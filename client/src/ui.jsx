@@ -96,7 +96,8 @@ export function Modal({ open, onClose, titulo, children, wide, labelledBy }) {
   }, [open]);
   if (!open) return null;
   return (
-    <div className="modal-backdrop" onMouseDown={(e) => e.target === e.currentTarget && onClose?.()}>
+    // El fondo solo cierra con el mouse; con teclado se cierra con Escape, por eso es "presentation".
+    <div className="modal-backdrop" role="presentation" onMouseDown={(e) => e.target === e.currentTarget && onClose?.()}>
       <div
         className={`modal ${wide ? 'modal--wide' : ''}`}
         role="dialog"

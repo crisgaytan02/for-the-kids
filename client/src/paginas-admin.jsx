@@ -700,7 +700,7 @@ export function EventoForm() {
         className="form-layout"
         onSubmit={(e) => {
           e.preventDefault();
-          guardar('activo');
+          void guardar('activo');
         }}
       >
         <div
@@ -815,7 +815,7 @@ export function EventoForm() {
               onDragOver={(e) => e.preventDefault()}
               onDrop={(e) => {
                 e.preventDefault();
-                subirImagen(e.dataTransfer.files[0]);
+                void subirImagen(e.dataTransfer.files[0]);
               }}
             >
               {form.imagen_url ? (
@@ -882,6 +882,11 @@ export function Citas() {
     recargar,
   } = useFetch(`/citas/admin?estado=${estado}&q=${encodeURIComponent(q)}&evento_id=${eventoId}${estado === 'activa' ? '&proximas=1' : ''}`);
   const [registrar, setRegistrar] = useState(null);
+  const largoRef = useRef(null);
+  // Al abrir "Registrar donación" el cursor va directo al largo del cabello.
+  useEffect(() => {
+    if (registrar) largoRef.current?.focus();
+  }, [registrar]);
   const [donacion, setDonacion] = useState({
     largo_cm: '',
     estado: 'completada',
@@ -1117,7 +1122,7 @@ export function Citas() {
                   min={20}
                   max={35}
                   required
-                  autoFocus
+                  ref={largoRef}
                   value={donacion.largo_cm}
                   onChange={(e) =>
                     setDonacion((d) => ({
