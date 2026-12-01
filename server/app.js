@@ -4,7 +4,7 @@ import path from 'node:path';
 import { pathToFileURL } from 'node:url';
 import express from 'express';
 import cors from 'cors';
-import { APP_URL, ROOT_DIR, UPLOADS_DIR, iniciarRecordatorios, migrar, verificarCorreo } from './core.js';
+import { APP_URL, ROOT_DIR, UPLOADS_DIR, iniciarRecordatorios, migrar, query, verificarCorreo } from './core.js';
 import api from './api.js';
 
 const proxyConfiable = (valor) => {
@@ -36,6 +36,16 @@ app.use((req, res, next) => {
 });
 app.use(cors({ origin: APP_URL }));
 app.use(express.json({ limit: '1mb' }));
+app.get('/uploads/:nombre', async (req, res, next) => {
+  try {
+    const { rows } = await query('SELECT tipo, datos FROM imagenes WHERE nombre = $1', [req.params.nombre]);
+    if (!rows.length) return next();
+    res.setHeader('Cache-Control', 'public, max-age=31536000, immutable');
+    res.type(rows[0].tipo).send(rows[0].datos);
+  } catch (err) {
+    next(err);
+  }
+});
 app.use('/uploads', express.static(UPLOADS_DIR));
 app.get('/api/salud', (_req, res) => res.status(estado === 'error' ? 503 : 200).json({ ok: estado === 'listo', estado, servicio: 'for-the-kids' }));
 app.use('/api', api);

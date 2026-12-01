@@ -1,5 +1,3 @@
-import fs from 'node:fs';
-import path from 'node:path';
 import { Router } from 'express';
 import bcrypt from 'bcryptjs';
 import jwt from 'jsonwebtoken';
@@ -14,7 +12,6 @@ import {
   SQL_CITA,
   SQL_EVENTO,
   TIME_RE,
-  UPLOADS_DIR,
   APP_URL,
   VIGENCIA_ACTIVACION_HORAS,
   VIGENCIA_RECUPERACION_MIN,
@@ -505,12 +502,10 @@ api.get(
   })
 );
 
-fs.mkdirSync(UPLOADS_DIR, { recursive: true });
+const FIRMA_PNG = Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]);
+// Las imágenes se guardan en la BD (tabla imagenes) y se sirven en /uploads/<nombre> desde app.js.
 const upload = multer({
-  storage: multer.diskStorage({
-    destination: UPLOADS_DIR,
-    filename: (_req, file, cb) => cb(null, `evento-${Date.now()}${path.extname(file.originalname).toLowerCase()}`),
-  }),
+  storage: multer.memoryStorage(),
   limits: { fileSize: 5 * 1024 * 1024 },
   fileFilter: (_req, file, cb) =>
     ['image/png', 'image/jpeg'].includes(file.mimetype) ? cb(null, true) : cb(new HttpError(400, 'Solo aceptamos imágenes PNG o JPG.')),
@@ -522,7 +517,18 @@ api.post(
   upload.single('imagen'),
   asyncHandler(async (req, res) => {
     if (!req.file) throw new HttpError(400, 'No llegó ninguna imagen.');
-    res.status(201).json({ url: `/uploads/${req.file.filename}` });
+    // El tipo se decide por el contenido del archivo, no por lo que dice el navegador.
+    const b = req.file.buffer;
+    const tipo = b.subarray(0, 8).equals(FIRMA_PNG) ? 'png' : b[0] === 0xff && b[1] === 0xd8 && b[2] === 0xff ? 'jpg' : null;
+    if (!tipo) throw new HttpError(400, 'Solo aceptamos imágenes PNG o JPG.');
+    const nombre = `evento-${Date.now()}-${nuevoToken().slice(0, 8)}.${tipo}`;
+    await query('INSERT INTO imagenes (nombre, tipo, datos, subido_por) VALUES ($1,$2,$3,$4)', [
+      nombre,
+      tipo === 'png' ? 'image/png' : 'image/jpeg',
+      b,
+      req.user.id,
+    ]);
+    res.status(201).json({ url: `/uploads/${nombre}` });
   })
 );
 
