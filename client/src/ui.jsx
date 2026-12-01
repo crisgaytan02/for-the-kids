@@ -1,7 +1,7 @@
 import { createContext, useCallback, useContext, useEffect, useId, useMemo, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { AlertCircle, CheckCircle2, ChevronLeft, ChevronRight, Info, MapPin, TriangleAlert, WifiOff, X } from 'lucide-react';
-import { fechaEtiqueta, mesLargo, numero } from './core';
+import { EVENTO_AL_DIA, EVENTO_COPIA, fechaEtiqueta, mesLargo, momentoLegible, numero, ultimaActualizacion } from './core';
 
 // ===== Módulo: Componentes base =====
 const ICONOS = {
@@ -613,20 +613,37 @@ export function AuthShell({ titulo, texto, children }) {
 // ===== Módulo: Aviso sin conexión =====
 export function AvisoSinConexion() {
   const [enLinea, setEnLinea] = useState(() => navigator.onLine);
+  // Hora de la copia más vieja que se está mostrando (null si todo viene del servidor).
+  const [copia, setCopia] = useState(null);
   useEffect(() => {
-    const actualizar = () => setEnLinea(navigator.onLine);
+    const actualizar = () => {
+      setEnLinea(navigator.onLine);
+      if (navigator.onLine) setCopia(null);
+    };
+    const alUsarCopia = (e) => setCopia((f) => (f ? Math.min(f, e.detail) : e.detail));
+    const alEstarAlDia = () => setCopia(null);
     window.addEventListener('online', actualizar);
     window.addEventListener('offline', actualizar);
+    window.addEventListener(EVENTO_COPIA, alUsarCopia);
+    window.addEventListener(EVENTO_AL_DIA, alEstarAlDia);
     return () => {
       window.removeEventListener('online', actualizar);
       window.removeEventListener('offline', actualizar);
+      window.removeEventListener(EVENTO_COPIA, alUsarCopia);
+      window.removeEventListener(EVENTO_AL_DIA, alEstarAlDia);
     };
   }, []);
-  if (enLinea) return null;
+  // También aparece si hay señal pero el servidor no responde y se usó la copia guardada.
+  if (enLinea && !copia) return null;
+  const guardadaEn = copia || ultimaActualizacion();
   return (
     <div className="sin-conexion" role="status">
       <WifiOff size={16} aria-hidden />
-      Sin conexión: estás viendo la última información guardada. Los cambios se podrán hacer cuando vuelva la señal.
+      <span>
+        {enLinea ? 'No pudimos conectar con el servidor' : 'Sin conexión'}: estás viendo la información guardada y los cambios
+        se podrán hacer cuando vuelva la señal.
+        {guardadaEn ? <b> Última actualización: {momentoLegible(guardadaEn)}</b> : null}
+      </span>
     </div>
   );
 }

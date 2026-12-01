@@ -21,6 +21,39 @@ export const tokenStore = {
 
 const SIN_CONEXION = 'Sin conexión a internet. Revisa tu señal e intenta de nuevo.';
 
+// ===== Módulo: Modo sin conexión =====
+// Sin señal, el service worker responde con la copia guardada (X-Desde-Cache) y su encabezado Date
+// dice cuándo la mandó el servidor. Con señal, anotamos la hora de la última respuesta al día.
+const ULTIMA_KEY = 'ftk_ultima_actualizacion';
+export const EVENTO_COPIA = 'ftk:copia-guardada';
+export const EVENTO_AL_DIA = 'ftk:datos-al-dia';
+
+export const ultimaActualizacion = () => Number(localStorage.getItem(ULTIMA_KEY)) || null;
+
+function anotarFrescura(method, res) {
+  if (method !== 'GET' || !res.ok) return;
+  if (res.headers.get('X-Desde-Cache')) {
+    const guardadaEn = Date.parse(res.headers.get('Date') || '');
+    if (!Number.isNaN(guardadaEn)) window.dispatchEvent(new CustomEvent(EVENTO_COPIA, { detail: guardadaEn }));
+    return;
+  }
+  localStorage.setItem(ULTIMA_KEY, String(Date.now()));
+  window.dispatchEvent(new Event(EVENTO_AL_DIA));
+}
+
+export const momentoLegible = (ts) => {
+  const d = new Date(ts);
+  const dia = new Date(d);
+  dia.setHours(0, 0, 0, 0);
+  const hoy = new Date();
+  hoy.setHours(0, 0, 0, 0);
+  const diff = Math.round((hoy - dia) / 86400000);
+  const fecha =
+    diff === 0 ? 'hoy' : diff === 1 ? 'ayer' : d.toLocaleDateString('es-MX', { weekday: 'long', day: 'numeric', month: 'long' });
+  const hora = d.toLocaleTimeString('es-MX', { hour: 'numeric', minute: '2-digit' });
+  return `${fecha} a ${d.getHours() % 12 === 1 ? 'la' : 'las'} ${hora}`;
+};
+
 export class ApiError extends Error {
   constructor(status, message, data) {
     super(message);
@@ -45,6 +78,7 @@ async function request(method, url, body, opts = {}) {
   } catch {
     throw new ApiError(0, SIN_CONEXION);
   }
+  anotarFrescura(method, res);
   if (opts.raw) {
     if (!res.ok) {
       const err = await res.json().catch(() => null);
