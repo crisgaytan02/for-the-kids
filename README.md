@@ -93,7 +93,7 @@ Con `npm run dev` los cambios del front se ven al guardar, y el servidor se rein
 | `npm run db:init` | **Borra todo** y carga los datos demo. Solo para desarrollo o para la presentación. |
 | `npm run db:migrate` | Crea o actualiza tablas **sin borrar datos** y crea el admin del `.env` si no hay ninguno. El servidor también lo corre solo al arrancar. |
 
-Toda la actividad del seed (registros, eventos, citas y donaciones) cae entre el **12 de septiembre y el 1 de octubre de 2026**. Los eventos próximos se registraron en esas fechas, pero se calculan a partir del día en que corres el seed para que siempre haya fechas para agendar.
+Toda la actividad del seed (registros, eventos, citas y donaciones) va del **1 de septiembre de 2026 hasta el día en que lo corres**. Hay 8 eventos finalizados (septiembre a noviembre) y 2 cancelados. Los 4 eventos vigentes se calculan a partir de ese día para que siempre haya fechas para agendar: uno la semana siguiente, dos la otra y uno el primer sábado de febrero.
 
 ---
 
