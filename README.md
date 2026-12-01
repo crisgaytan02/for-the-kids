@@ -84,7 +84,7 @@ Con `npm run dev` los cambios del front se ven al guardar, y el servidor se rein
 ### Cuentas
 
 - **Administrador:** el que configures en `ADMIN_CORREO` / `ADMIN_PASSWORD` del `.env` (las credenciales ya no viven en el código). Más administradores se agregan desde **Configuración → Administradores**.
-- **Donantes:** las 28 cuentas demo con sus contraseñas están al inicio de `server/seed.js`.
+- **Donantes:** las 28 cuentas demo con sus contraseñas están al inicio de `server/seed.js`. Si en el `.env` llenan las variables `DONANTE_REAL_*`, el seed agrega también esa cuenta real (con su teléfono y sí recibe correos).
 
 ### Comandos de base de datos
 
@@ -134,7 +134,7 @@ Si usan el correo de Hostinger, cambien `SMTP_HOST=smtp.hostinger.com`, con el m
 
 ### Las cuentas del seed no reciben correos reales
 
-Los 28 donantes del seed tienen correos inventados que podrían existir. Para no mandarle nada a un desconocido, los correos a esas cuentas **se simulan** (salen en la terminal y en la bitácora como "Simulado"). Si quieren verlos de verdad, pongan su correo en `MAIL_REDIRECT_TO`: todos los correos de cuentas demo les llegarán a ustedes con el asunto `[Para correo-original] …`.
+Los 28 donantes demo del seed tienen correos inventados que podrían existir. Para no mandarle nada a un desconocido, los correos a esas cuentas **se simulan** (salen en la terminal y en la bitácora como "Simulado"). Si quieren verlos de verdad, pongan su correo en `MAIL_REDIRECT_TO`: todos los correos de cuentas demo les llegarán a ustedes con el asunto `[Para correo-original] …`.
 
 Las cuentas que se registren desde la página sí reciben el correo normal.
 

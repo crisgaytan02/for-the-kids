@@ -39,7 +39,26 @@ const DONANTES = [
   ['Jimena', 'Aguirre Delgado', 'jimena.aguirre@alumnos.udg.mx', 'Mazapan.Rosa77'],
 ];
 
+// Cuenta real opcional: sus datos viven en el .env (DONANTE_REAL_*) para no subirlos al repositorio.
+// Usa su propio teléfono y no es demo, así que sí recibe los correos de la app.
+const correoReal = String(process.env.DONANTE_REAL_CORREO || '').trim().toLowerCase();
+if (correoReal) {
+  const faltan = ['NOMBRE', 'PASSWORD'].filter((k) => !process.env[`DONANTE_REAL_${k}`]);
+  if (faltan.length) {
+    throw new Error(`Falta ${faltan.map((k) => `DONANTE_REAL_${k}`).join(' y ')} en el .env.`);
+  }
+  DONANTES.push([
+    process.env.DONANTE_REAL_NOMBRE,
+    process.env.DONANTE_REAL_APELLIDO || '',
+    correoReal,
+    process.env.DONANTE_REAL_PASSWORD,
+    { telefono: process.env.DONANTE_REAL_TELEFONO, real: true },
+  ]);
+}
+
 const telefonoDonante = (i) => {
+  const extra = DONANTES[i]?.[4];
+  if (extra?.telefono) return extra.telefono;
   const a = 1000 + (((i + 1) * 7919) % 9000);
   const b = 1000 + (((i + 3) * 104729) % 9000);
   return `33 ${a} ${b}`;
@@ -99,14 +118,14 @@ async function main() {
     );
 
     const donantes = [];
-    for (const [i, [nombre, apellido, correo, password]] of DONANTES.entries()) {
+    for (const [i, [nombre, apellido, correo, password, extra]] of DONANTES.entries()) {
       const alta = i < 12
         ? entreFechas(INICIO, fecha('2026-09-14', '20:00'))
         : entreFechas(fecha('2026-09-15', '08:00'), fecha('2026-09-28', '20:00'));
       const { rows } = await db.query(
         `INSERT INTO usuarios (nombre, apellido, correo, telefono, password_hash, creado_en, es_demo, consentimiento_en)
-         VALUES ($1,$2,$3,$4,$5,$6,TRUE,$6) RETURNING id`,
-        [nombre, apellido, correo, telefonoDonante(i), await bcrypt.hash(password, 10), alta]
+         VALUES ($1,$2,$3,$4,$5,$6,$7,$6) RETURNING id`,
+        [nombre, apellido, correo, telefonoDonante(i), await bcrypt.hash(password, 10), alta, !extra?.real]
       );
       donantes.push({ id: rows[0].id, alta });
     }
