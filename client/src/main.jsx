@@ -125,6 +125,9 @@ function UserMenu() {
           <Link to="/mis-donaciones" onClick={cerrarMenu}>
             <HandHeart size={16} /> Mis donaciones
           </Link>
+          <Link to="/perfil" onClick={cerrarMenu}>
+            <User size={16} /> Mi perfil y contraseña
+          </Link>
           <button
             onClick={() => {
               cerrarMenu();
